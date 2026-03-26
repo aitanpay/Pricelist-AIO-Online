@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIO Configurator Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+        }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--bg); 
+            color: var(--text);
+            margin: 0; padding: 20px;
+            display: flex; justify-content: center; min-height: 100vh; align-items: center;
+        }
+        .container { width: 100%; max-width: 480px; }
+        .card { 
+            background: var(--card); 
+            padding: 30px; 
+            border-radius: 20px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+
+        /* --- STYLING LOADING --- */
+        #loader { text-align: center; padding: 40px 10px; }
+        .badge-sync {
+            display: inline-block; background: #ecfdf5; color: #059669;
+            padding: 4px 12px; border-radius: 100px; font-size: 12px;
+            font-weight: 600; margin-bottom: 25px;
+        }
+        .loader-title { font-size: 24px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+        .loader-sub { font-size: 15px; color: #64748b; margin-bottom: 30px; }
+        .spinner {
+            width: 45px; height: 45px; border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary); border-radius: 50%;
+            animation: spin 1s linear infinite; margin: 0 auto 25px;
+        }
+        .loading-text { color: #64748b; font-size: 16px; letter-spacing: 0.02em; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* --- STYLING FORM --- */
+        .header { text-align: center; margin-bottom: 25px; }
+        .header h2 { margin: 0; font-size: 22px; font-weight: 700; color: #0f172a; }
+        .header p { color: #64748b; font-size: 13px; margin-top: 4px; }
+        .group { margin-bottom: 18px; }
+        label { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; }
+        select { 
+            width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); 
+            background-color: #fcfcfd; font-size: 14px; color: var(--text); appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+        }
+
+        /* --- AREA HASIL BIRU (GRADASI) --- */
+        .result-area { 
+            margin-top: 30px; padding: 25px 20px; 
+            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); 
+            border-radius: 18px; text-align: center; color: white;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.2);
+        }
+        .total-price { font-size: 34px; font-weight: 700; margin: 5px 0; }
+        .sync-info { font-size: 11px; opacity: 0.8; font-style: italic; margin-top: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <div id="loader">
+            <div class="badge-sync">● Live Sync Active</div>
+            <div class="loader-title">Price Configurator</div>
+            <div class="loader-sub">Estimasi Harga All-in-One PC</div>
+            <div class="spinner"></div>
+            <div class="loading-text">Sedang Menghubungkan ke Database...</div>
+        </div>
+        
+        <div id="calculator-form" style="display:none;">
+            <div class="header">
+                <div class="badge-sync">● Live Sync Active</div>
+                <h2>AIO Price Configurator</h2>
+                <p>Konfigurasi spesifikasi sesuai kebutuhan Anda</p>
+            </div>
+
+            <div class="group"><label>Ukuran Layar</label><select id="aioSize" onchange="updateMoboOptions()"></select></div>
+            <div class="group"><label>Generasi Motherboard</label><select id="aioGen" onchange="syncHardware()"></select></div>
+            <div class="group"><label>Processor (Otomatis Filter)</label><select id="procSelect" onchange="calculate()"></select></div>
+            <div class="group"><label>Memory (RAM)</label><select id="ramSelect" onchange="calculate()"></select></div>
+            <div class="group"><label>Penyimpanan (SSD)</label><select id="ssdSelect" onchange="calculate()"></select></div>
+
+            <div class="result-area">
+                <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Total Harga</div>
+                <div class="total-price" id="displayTotal">Rp 0</div>
+                <div class="sync-info">*Harga otomatis sinkron dengan Spreadsheet</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = "https://script.googleusercontent.com/macros/echo?user_content_key=AWDtjMWkWDgWqCVaiGUBctY3TkI0f3YdbqBzH-bGxcGGg2vqsvS9kjzMH8pbaCwIjvv7pq1EvSUdraR8WjoxF1_hbmVerRA0BotDuOj2mRLhQGsVoVPeT7otnxmsi_4IsdTWMgfZoIO2BvE1Ccb6knTSGl9txkJCC0m_5t4kuKXweO9YPFNMO5vi0M7Ti9BXoyYM0J67nUs06NeuEGd8jfRoJL-wOzUBEK0ob25ssX9FqS9t66fJp6eGY9jR5e8j3_6iqmYb4ktTInoaFN5YOH8g57id7VerJ9z4t6hPBdAy&lib=MATziHW6UYV3L5ZjvOVqzK99RGK4n0jXj"; 
+    
+    let globalData = null;
+
+    function formatMoney(n) { return "Rp " + parseInt(n).toLocaleString('id-ID'); }
+
+    async function fetchData() {
+        try {
+            const resp = await fetch(API_URL);
+            globalData = await resp.json();
+            
+            globalData.aio.sizes.forEach(s => document.getElementById('aioSize').add(new Option(s, s)));
+            globalData.ssd.forEach(s => {
+                if(s[0] !== "Tipe" && s[0] !== "")
+                document.getElementById('ssdSelect').add(new Option(`${s[0]} ${s[1]} (+${formatMoney(s[2])})`, s[2]));
+            });
+
+            updateMoboOptions();
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('calculator-form').style.display = 'block';
+        } catch (e) { 
+            document.querySelector('.loading-text').innerHTML = "<span style='color:red'>Gagal terhubung ke Database.</span>"; 
+        }
+    }
+
+    function updateMoboOptions() {
+        const size = document.getElementById('aioSize').value;
+        const selGen = document.getElementById('aioGen');
+        selGen.innerHTML = "";
+        const gens = globalData.aio.prices[size];
+        for (let g in gens) { selGen.add(new Option(`${g} (+${formatMoney(gens[g])})`, g)); }
+        syncHardware();
+    }
+
+    function syncHardware() {
+        const moboFull = document.getElementById('aioGen').value; 
+        const isD4 = moboFull.includes("D4");
+        const genPart = moboFull.split(' (D')[0];
+        const allowedGens = genPart.match(/\d+/g) || [];
+
+        const procSelect = document.getElementById('procSelect');
+        procSelect.innerHTML = ""; 
+
+        globalData.processor.forEach(p => {
+            const name = p[0].toString();
+            const match = name.match(/-\s*(\d+)/);
+            if (match) {
+                const fullNum = match[1];
+                const isMatch = allowedGens.some(gen => {
+                    if (gen.length >= 2) return fullNum.startsWith(gen);
+                    return fullNum.startsWith(gen) && fullNum.length < 5;
+                });
+                if (isMatch) procSelect.add(new Option(`${name} (+${formatMoney(p[1])})`, p[1]));
+            }
+        });
+
+        const ramSelect = document.getElementById('ramSelect');
+        ramSelect.innerHTML = "";
+        globalData.ram.forEach(r => {
+            if(r[0] !== "Tipe" && r[0] !== "" && ((isD4 && r[0] === "D4") || (!isD4 && r[0] === "D3"))) {
+                ramSelect.add(new Option(`${r[0]} ${r[1]} (+${formatMoney(r[2])})`, r[2]));
+            }
+        });
+        calculate();
+    }
+
+    function calculate() {
+        const size = document.getElementById('aioSize').value;
+        const gen = document.getElementById('aioGen').value;
+        const base = globalData.aio.prices[size][gen] || 0;
+        const p = parseInt(document.getElementById('procSelect').value) || 0;
+        const r = parseInt(document.getElementById('ramSelect').value) || 0;
+        const s = parseInt(document.getElementById('ssdSelect').value) || 0;
+        const total = base + p + r + s;
+
+        // Tampilkan hanya nominal uang ke elemen ID displayTotal
+        document.getElementById('displayTotal').innerText = formatMoney(total);
+    }
+
+    fetchData();
+</script>
+</body>
+</html>
